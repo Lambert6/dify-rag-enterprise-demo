@@ -1,0 +1,259 @@
+app:
+  description: AI-powered enterprise document Q&A system with RAG pipeline. Retrieves
+    relevant knowledge from uploaded documents and generates accurate, grounded answers.
+  icon: 🤖
+  icon_background: '#2E7CF6'
+  icon_type: emoji
+  mode: advanced-chat
+  name: Enterprise RAG Document Assistant
+  use_icon_as_answer_icon: true
+kind: app
+version: 0.6.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload:
+      allowed_file_extensions:
+      - .pdf
+      - .doc
+      - .docx
+      - .txt
+      - .md
+      allowed_file_types:
+      - document
+      allowed_file_upload_methods:
+      - local_file
+      enabled: false
+      fileUploadConfig:
+        attachment_image_file_size_limit: 2
+        audio_file_size_limit: 50
+        batch_count_limit: 5
+        file_size_limit: 15
+        file_upload_limit: 50
+        image_file_batch_limit: 10
+        image_file_size_limit: 10
+        single_chunk_attachment_limit: 10
+        video_file_size_limit: 100
+        workflow_file_upload_limit: 10
+      image:
+        enabled: false
+        number_limits: 3
+        transfer_methods:
+        - local_file
+        - remote_url
+      number_limits: 3
+    opening_statement: 'Hi! I''m your AI Document Assistant 📚
+
+      I can help you search through the knowledge base and answer your questions.
+
+
+      Try asking me something like:
+
+      - What are the travel reimbursement policies?
+
+      - How do I reset my OA password?
+
+      - What is the project approval process?'
+    retriever_resource:
+      enabled: true
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions:
+    - What are the travel expense standards?
+    - How do I submit a reimbursement?
+    - What is the project approval workflow?
+    suggested_questions_after_answer:
+      enabled: true
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+    - data:
+        isInIteration: false
+        sourceType: start
+        targetType: llm
+      id: edge1
+      source: start
+      sourceHandle: source
+      target: llmresponse
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        sourceType: start
+        targetType: knowledge-retrieval
+      id: edge2
+      source: start
+      sourceHandle: source
+      target: knowledgeretrieval
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        sourceType: knowledge-retrieval
+        targetType: llm
+      id: edge3
+      source: knowledgeretrieval
+      sourceHandle: source
+      target: llmresponse
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: answer
+      id: edge4
+      source: llmresponse
+      sourceHandle: source
+      target: answernode
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    nodes:
+    - data:
+        desc: User input entry point
+        selected: false
+        title: Start
+        type: start
+        variables: []
+      height: 101
+      id: start
+      position:
+        x: 80
+        y: 282
+      positionAbsolute:
+        x: 80
+        y: 282
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        dataset_ids: []
+        desc: Retrieve relevant documents from the knowledge base using semantic search
+        multiple_retrieval_config:
+          reranking_enable: true
+          reranking_mode: reranking_model
+          score_threshold: 0.3
+          top_k: 5
+        query_attachment_selector: []
+        query_variable_selector:
+        - start
+        - sys.query
+        retrieval_mode: multiple
+        selected: false
+        single_retrieval_config:
+          model:
+            completion_params:
+              temperature: 0.7
+            mode: chat
+            name: gemini-2.0-flash
+            provider: google
+        title: Knowledge Retrieval
+        type: knowledge-retrieval
+      height: 150
+      id: knowledgeretrieval
+      position:
+        x: 400
+        y: 382
+      positionAbsolute:
+        x: 400
+        y: 382
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        context:
+          enabled: true
+          variable_selector:
+          - knowledgeretrieval
+          - result
+        desc: Generate accurate answers based on retrieved knowledge
+        model:
+          completion_params:
+            temperature: 0.5
+            top_p: 0.9
+          mode: chat
+          name: gemini-2.5-flash
+          provider: langgenius/gemini/google
+        prompt_template:
+        - id: system-prompt
+          role: system
+          text: 'You are a professional AI assistant specialized in answering questions
+            based on enterprise knowledge bases.
+
+            Follow these rules: 1. Answer ONLY based on the provided context from
+            the knowledge base 2. If the context doesn''t contain relevant information,
+            honestly say "I don''t have enough information to answer this question"
+            3. Cite specific details from the retrieved documents 4. Keep answers
+            clear, structured, and actionable 5. Use bullet points or numbered lists
+            for complex answers 6. Reply in the same language as the user''s question'
+        - id: user-prompt
+          role: user
+          text: 'Here is the relevant context from the knowledge base:
+
+            {{#context#}}
+
+            ---
+
+            Based on the above context, please answer the following question:
+
+            {{#sys.query#}}'
+        selected: false
+        selected_datasets: []
+        title: LLM Response
+        type: llm
+        vision:
+          configs:
+            detail: high
+          enabled: false
+      height: 132
+      id: llmresponse
+      position:
+        x: 720
+        y: 282
+      positionAbsolute:
+        x: 720
+        y: 282
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        answer: '{{#llmresponse.text#}}'
+        desc: Return the AI-generated answer to the user
+        selected: false
+        title: Answer
+        type: answer
+        variables: []
+      height: 103
+      id: answernode
+      position:
+        x: 1040
+        y: 282
+      positionAbsolute:
+        x: 1040
+        y: 282
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    viewport:
+      x: 0
+      y: 50
+      zoom: 0.85
+  rag_pipeline_variables: []
